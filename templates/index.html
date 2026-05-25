@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FastAPI Chat</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100 h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl h-[90vh] bg-white rounded-xl shadow-lg flex flex-col">
+        <div class="bg-blue-500 text-white text-center p-4 rounded-t-xl">
+            <h1 class="text-xl font-bold">
+                FastAPI Chat
+            </h1>
+        </div>
+        <div id="chatBox" class="flex-1 overflow-y-auto p-4 space-y-4">
+            <div class="text-center text-gray-400">
+                Start conversation...
+            </div>
+        </div>
+        <div class="border-t p-4">
+            <div class="flex gap-2">
+                <input type="text" id="userInput" placeholder="Type message..."
+                    class="flex-1 border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <button onclick="sendMessage()" class="bg-blue-500 text-white px-5 py-2 rounded-lg hover:bg-blue-600">
+                    Send
+                </button>
+            </div>
+        </div>
+    </div>
+    <script>
+        const chatBox = document.getElementById("chatBox");
+        const input = document.getElementById("userInput");
+
+        function addMessage(text, type) {
+            const initialText = chatBox.querySelector(".text-center");
+            if (initialText) {
+                initialText.remove();
+            }
+            const message = document.createElement("div");
+            if (type === "user") {
+                message.className = "flex justify-end";
+                message.innerHTML = `
+                    <div class="bg-blue-500 text-white px-4 py-2 rounded-xl max-w-[75%] break-words">
+                        ${text}
+                    </div>
+                `;
+            } else {
+                message.className = "flex justify-start";
+                message.innerHTML = `
+                    <div class="bg-gray-200 text-black px-4 py-2 rounded-xl max-w-[75%] break-words">
+                        ${text}
+                    </div>
+                `;
+            }
+            chatBox.appendChild(message);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        async function sendMessage() {
+            const message = input.value.trim();
+            if (!message) return;
+            addMessage(message,"user");
+            input.value = "";
+            try {
+                const response = await fetch("/api/chat",{
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        message: message
+                    })
+                });
+                const data = await response.json();
+
+                if (data.escalate || data.confident < 3) {
+                    addMessage("We are escalating this to our team. Our team will connect with you.", "bot");
+                }
+                else {
+                    addMessage(data.answer, "bot");
+                }
+            }
+            catch (error) {
+                addMessage("Error connecting server", "bot");
+                console.log(error);
+            }
+        }
+
+        input.addEventListener(
+            "keypress",
+            function (event) {
+                if (event.key === "Enter") {
+                    sendMessage();
+                }
+            }
+        );
+    </script>
+</body>
+
+</html>
